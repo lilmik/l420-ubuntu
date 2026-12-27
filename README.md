@@ -1,5 +1,12 @@
 # Huawei L420 · Ubuntu 26.04.1 LTS ARM64
 
+> [!IMPORTANT]
+> **首次安装 Ubuntu 前，请先在原厂统信 UOS 或银河麒麟 KOS 中将 BIOS 和海思固件更新到本机适用的最新版本。** 完成更新并重启核对后再覆盖原厂系统。Ubuntu 安装包不会更新固件。
+>
+> 先备份重要数据并接通电源。在[华为擎云 L420 官方支持页](https://bsupport.huawei.com/cn/product/qingyun-l420/)打开「驱动列表」，按完整机型和原厂系统版本选择升级包，遵照华为说明操作。更新期间不要断电。
+>
+> 重启回原厂系统，运行 `cat /sys/class/dmi/id/bios_version` 查看 BIOS，运行 `hwfirmware -v` 查看海思固件。本项目实测机的读数为 BIOS `1.00.73`、海思固件 `2.2.103.63`。版本以华为对本机的适配说明为准，请勿为匹配示例而降级或跨机型刷写。
+
 华为擎云 L420 KLVV-W5821，主板 SP1KVVM，麒麟 9006C，Mali-G78。系统沿用银河麒麟原厂 `5.4.96-40-kr9a0`、原 initrd 和模块。Ubuntu 桌面为 GNOME 50.1 / Wayland。
 
 **R2 是重装测试版。** 单项改动曾在 L420 上验证。整套安装后的首次启动、关机和重启仍需在真机确认。保留 R1。Linux 6.18 研究已暂停。

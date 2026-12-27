@@ -50,10 +50,15 @@ assert text.count(base.name+'.zst')==1
 text=text.replace(base.name+'.zst',zst.name).replace('升级保护版 4Kn','R2 升级保护版 4Kn')
 compile(text,'install.py','exec')
 cfg.write_text(text)
+notes=Path(__file__).resolve().parents[1]/'docs/R2.txt'
+# Keep the same pre-install notice in both sets of write instructions.
+notice=notes.read_text().split('\n\n',2)[1]
+if not notice.startswith('【安装前先更新 BIOS 和海思固件】') or 'hwfirmware -v' not in notice:
+    raise ValueError('Missing firmware notice in docs/R2.txt')
 for name in ['02-写入内置盘.txt','03-重装Ubuntu.txt']:
     p=kit/name
-    p.write_text('R2 · Ubuntu 26.04.1 · 麒麟 5.4 · 请勿混用其他版本文件\n'+p.read_text())
-shutil.copyfile(Path(__file__).resolve().parents[1]/'docs/R2.txt',kit/'00-请先读-R2.txt')
+    p.write_text('R2 · Ubuntu 26.04.1 · 麒麟 5.4 · 请勿混用其他版本文件\n\n'+notice+'\n\n'+p.read_text())
+shutil.copyfile(notes,kit/'00-请先读-R2.txt')
 entries=sorted(f for f in kit.iterdir() if f.suffix in ('.txt','.tsv','.py','.sha256'))
 (kit/'kit.sha256').write_text(''.join(digest(f)+'  '+f.name+'\n' for f in entries))
 sp.run(['sha256sum','--quiet','-c','kit.sha256'],cwd=kit,check=True)
