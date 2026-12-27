@@ -4,7 +4,7 @@
 
 **R2 是重装测试版。** 单项改动曾在 L420 上验证。整套安装后的首次启动、关机和重启仍需在真机确认。保留 R1。Linux 6.18 研究已暂停。
 
-[适配调查与遗留问题](docs/findings.md) · [R2 测试单](docs/acceptance.md) · [台电盘使用说明](docs/R2.txt) · [构建方法](docs/build.md)
+[适配调查与遗留问题](docs/findings.md) · [离线验收结果](docs/verification.md) · [R2 测试单](docs/acceptance.md) · [台电盘使用说明](docs/R2.txt) · [构建方法](docs/build.md)
 
 ## 本次变更
 
