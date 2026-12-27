@@ -1,0 +1,45 @@
+#!/bin/bash
+# The three schedutil groups from KLVV hw-govconfig 1.5.29; no thermal/voltage/boost changes.
+set -euo pipefail
+umask 077
+b=/sys/devices/system/cpu/cpufreq
+marker=/run/l420-kos-cpu/applied
+[[ $(cat /sys/class/dmi/id/product_name) == 'L420 KLVV-W5821' && $(uname -r) == 5.4.96-40-kr9a0 ]] || exit 0
+declare -A load hz target
+load=([0]=50 [4]=70 [7]=90)
+hz=([0]=1700000 [4]=1767000 [7]=2170000)
+target=([0]=70 [4]=80 [7]=80)
+restore(){
+  for p in 0 4 7;do
+    d=$b/policy$p
+    if [[ $(cat "$d/scaling_governor") == schedutil ]];then
+      echo performance >"$d/scaling_governor"
+    fi
+  done
+}
+if [[ $1 == stop ]];then
+  if [[ -e "$marker" ]];then restore;rm -f "$marker";fi
+  exit 0
+fi
+[[ $1 == start ]]
+[[ $(/usr/bin/timeout 4 /usr/bin/powerprofilesctl get) == balanced ]] || exit 0
+for p in 0 4 7;do
+  d=$b/policy$p
+  [[ $(cat "$d/scaling_governor") == performance ]] || exit 0
+  grep -qw schedutil "$d/scaling_available_governors"
+  grep -qw "${hz[$p]}" "$d/scaling_available_frequencies"
+done
+trap restore EXIT
+for p in 0 4 7;do
+  d=$b/policy$p
+  echo schedutil > "$d/scaling_governor"
+  s=$d/schedutil
+  for item in go_hispeed_load:${load[$p]} hispeed_freq:${hz[$p]} target_loads:${target[$p]};do
+    f=$s/${item%:*}
+    echo "${item#*:}" > "$f"
+    [[ $(cat "$f") == "${item#*:}" ]]
+  done
+  echo "policy$p schedutil ${load[$p]} ${hz[$p]} ${target[$p]}"
+done
+touch "$marker"
+trap - EXIT

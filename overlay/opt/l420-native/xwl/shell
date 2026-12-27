@@ -1,0 +1,31 @@
+#!/bin/bash
+# Only the user session may opt in. Never change GDM or /opt/l420-mali.
+set -eu
+D=/opt/l420-mali
+d="/opt/l420-native/xwl"
+stock() { echo "L420 Xwayland: stock ($1)" >&2; exec "$D/launch" wayland ubuntu; }
+cfg="$HOME/.config/systemd/user/org.gnome.Shell@ubuntu.service.d"
+if [[ ${1-} == --persistent ]];then
+    shift
+    cmp -s "$cfg/95-l420-xwayland.conf" "$d/persist.conf" || stock 'disabled'
+    mode=persistent
+else
+    flag="$HOME/.config/l420-xwl-next"
+    session="$cfg/94-l420-trial.conf"
+    [ -f "$flag" ] || stock 'no trial'
+    rm -f -- "$flag" || stock flag
+    if cmp -s "$session" "$d/trial.conf"; then rm -f -- "$session" || stock reset;fi
+    mode=trial
+fi
+[[ $(id -u) == 1000 && ${XDG_RUNTIME_DIR-} == /run/user/1000 && $(uname -r) == 5.4.96-40-kr9a0 && $(cat /sys/class/dmi/id/product_name) == 'L420 KLVV-W5821' ]] || stock machine
+if [[ -e "$D/disabled" || -e "$d/off" || ! -w /dev/mali0 || ! -w /dev/dri/renderD128 ]] || grep -qw l420.mali=off /proc/cmdline;then stock disabled;fi
+(cd "$d";sha256sum -c --quiet pilot.sha) || stock check
+p=/run/user/1000/xw
+if [[ $(readlink "$p" || :) != "$d/launcher" ]];then ln -sT "$d/launcher" "$p" || stock occupied;fi
+[[ -x "$p" ]] || stock target
+libs="$d/pilot:$D/lib"
+env LD_LIBRARY_PATH="$libs" LD_PRELOAD="$D/lib/libl420-gbm.so" LD_BIND_NOW=1 /usr/bin/gnome-shell --version >/dev/null || stock loader
+echo "L420 Xwayland: $mode, private Mutter and Mali" >&2
+if [[ -S "$XDG_RUNTIME_DIR/systemd/private" ]];then /usr/bin/systemd-run --user -q --no-block --collect -p RuntimeMaxSec=95 --unit=l420-login-$$ "$d/log-login" "$mode" || :;fi
+export MUTTER_DEBUG_USE_KMS_MODIFIERS=0 LD_LIBRARY_PATH="$libs" LD_PRELOAD="$D/lib/libl420-gbm.so" COGL_DRIVER=gles2 L420_MALI_ACTIVE=1
+exec /usr/bin/gnome-shell --mode=ubuntu "$@"

@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+d="/opt/l420-native"
+exec /usr/bin/python3 -I "$d/bin/preview.py" "$d/assistant.deb"

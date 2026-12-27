@@ -1,0 +1,100 @@
+#!/bin/bash
+# This service runs as the desktop UID. Only its namespace has the OEM paths.
+set -eu
+umask 077
+ulimit -c 0
+D=/opt/l420-v4/pa
+entry=$(getent passwd 1000)
+IFS=: read -r name _ uid gid _ homedir _ <<<"$entry"
+[[ $uid == 1000 && $UID == 1000 && "$homedir" == "/home/$name" ]] || exit 2
+export PATH="$D/bin:/usr/bin:/bin" HOME="$homedir" XDG_CONFIG_HOME="$homedir/.config"
+export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+export LD_LIBRARY_PATH="$D/lib:$D/modules:/opt/l420-audio/lib"
+[[ $UID == 1000 && -d $HOME/.config/pulse && -O $HOME/.config/pulse && ! -L $HOME/.config/pulse ]] || exit 3
+test -r /sys/firmware/dmi/tables/DMI
+test -f /run/l420-v4/pa-1000
+cfg=$HOME/.config/pulse/config.xml
+if [[ ! -e $cfg && ! -L $cfg ]];then
+    cp -n /usr/share/hw-audio/config.xml "$cfg"
+fi
+[[ ! -L $cfg && -f $cfg && -O $cfg ]] || exit 4
+for i in {1..100};do
+    [[ -S $XDG_RUNTIME_DIR/bus ]] && break
+    sleep 0.1
+done
+echo "L420 original Kylin PulseAudio. Desktop UID=$UID"
+for node in /dev/{smartpakit,deviceboxID,hi6402_hifi_misc,codec_hifi_misc} /sys/firmware/dmi/tables/{DMI,smbios_entry_point};do
+    if [[ -r $node && -w $node ]];then echo "$node rw";elif [[ -r $node ]];then echo "$node ro";else echo "$node unavailable";fi
+done
+# Expose libbsd only to this daemon (the OEM modules reference strnstr).
+LD_PRELOAD=libbsd.so.0 "$D/bin/pulseaudio" --daemonize=no --exit-idle-time=-1 --log-target=stderr -p "$D/modules" &
+pa=$!
+cleanup() {
+    trap - EXIT
+    kill "$pa" 2>/dev/null || :
+    if [[ -n ${oem:-} ]];then kill "$oem" 2>/dev/null || :; fi
+}
+trap cleanup EXIT
+export PULSE_SERVER=unix:$XDG_RUNTIME_DIR/pulse/native
+ctl(){ timeout -k 1 4 "$D/bin/pactl" "$@"; }
+for i in {1..80};do
+    kill -0 "$pa" || exit 11
+    if [[ -S $XDG_RUNTIME_DIR/pulse/native ]] && ctl info >/dev/null 2>&1; then break; fi
+    sleep .1
+done
+ctl info | grep -E 'Server Name|Server Version|Default Sink|Default Source'
+export LC_ALL=C
+card=alsa_card.platform-sound_DA_combine_v5
+out=alsa_output.platform-sound_DA_combine_v5.analog-stereo
+mic=alsa_input.platform-sound_DA_combine_v5.analog-surround-51
+for i in {1..24}; do
+    ctl list short cards | grep -qF "$card" && break
+    sleep .25
+done
+if ctl list short cards | grep -qF "$card";then
+    ctl set-card-profile "$card" output:analog-stereo+input:analog-surround-51 || echo 'KLVV profile unavailable'
+    if ctl list short sinks | grep -qF "$out"; then
+        ctl set-default-sink "$out" || :
+        # Leave inserted headphones alone.
+        if ctl list sinks | grep -q 'analog-output-speaker-huawei:.* available)' && ! ctl list sinks | grep -q 'Active Port: analog-output-headphones'; then
+            ctl set-sink-port "$out" analog-output-speaker-huawei || :
+        fi
+    fi
+    if ctl list short sources | grep -qF "$mic"; then ctl set-default-source "$mic" || :;fi
+else
+    echo 'L420: DA_combine card not found in PA'
+fi
+# Same executable order as the Kylin XDG autostart. Do not launch a second copy.
+echo 'Starting Kylin hwaudioservice.sh'
+/bin/sh /usr/share/hw-audio/hwaudioservice.sh &
+oem=$!
+sleep 8
+ensure_modules(){
+    local list
+    list=$(ctl list short modules) || return 0
+    if [[ $list != *module-histen-sink* ]] && ctl list short sinks | grep -qF "$out"; then
+        echo 'OEM autoload did not provide Histen, requesting it on the physical speaker sink'
+        ctl load-module module-histen-sink HiSinkMaster="$out" HiSinkName=histen_sink || :
+    fi
+    if [[ $list != *module-3a-source* ]] && ctl list short sources | grep -qF "$mic"; then
+        echo 'OEM autoload did not provide 3A, requesting it on the physical input'
+        ctl load-module module-3a-source 3aSourceMaster="$mic" 3aUseMasterFormat=1 3aSourceName=3a_source || :
+    fi
+}
+ensure_modules
+for waitsec in 0 12 30 60 120;do
+    sleep "$waitsec"
+    kill -0 "$pa" || exit 12
+    echo "L420 PA status at $(cut -d' ' -f1 /proc/uptime)"
+    ctl list short modules | awk '$2 ~ /^module-(3a|histen|alsa|udev)/ {print $1,$2}' || :
+    ctl list short sinks || :
+    ctl list short sources || :
+    ctl list sinks |grep -E 'Active Port:|Mute:|Volume: front-left' || :
+    ctl list short sink-inputs || :
+    if ! kill -0 "$oem" 2>/dev/null;then echo 'Huawei audio launcher exited';fi
+    for f in /tmp/hwaudioservice-*.log;do
+        [[ -f $f && ! -L $f && -O $f ]] || continue
+        tail -c 16384 "$f" |grep -Ei 'err|fail|codec|dsp|speaker|histen|pa_context|smartpa|tas2562|kelvinv'|tail -18 || :
+    done
+done
+wait "$pa"

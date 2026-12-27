@@ -1,0 +1,17 @@
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+q=$PWD; x=$(cd ../../update-policy/point1/xwl-lab && pwd)
+echo "459762be8ea046c94386687d77a87add6073868bee14f02913eafebb945b7aa0  $x/orig.tar.xz" | sha256sum -c -
+echo '38c6d6f8881765ec20b593446780fca6bb9797e3ebd944be611b7beaf72db82a  src/debian.tar.xz'|sha256sum -c -
+if [ ! -d src/xwayland-24.1.10 ];then
+ tar -C src -xf "$x/orig.tar.xz"
+ tar -xOf src/debian.tar.xz debian/patches/fix-tablet-input.patch |patch -p1 -d src/xwayland-24.1.10
+ patch -d src/xwayland-24.1.10 -p1 <src/hisi.patch
+fi
+cd "$x"
+source ./env
+meson setup "$q/build" "$q/src/xwayland-24.1.10" --prefix=/usr --wrap-mode=nodownload -Ddocs=false -Ddevel-docs=false -Dxvfb=false -Dxdmcp=false -Dsecure-rpc=false -Dxwayland_ei=portal -Dlibdecor=true -Dxkb_bin_dir=/usr/bin -Dxkb_dir=/usr/share/X11/xkb -Dxkb_output_dir=/tmp -Dsha1=libmd -Ddri3=true -Dglamor=true -Dbuildtype=debugoptimized
+ninja -j6 -C "$q/build" hw/xwayland/Xwayland
+cp "$q/build/hw/xwayland/Xwayland" "$q/stage/xwl/Xwayland"
+strip "$q/stage/xwl/Xwayland"

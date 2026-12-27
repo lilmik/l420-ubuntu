@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SHIN (Mali, file)
+Name[zh_CN]=SHIN（Mali 文件入口）
+Comment=Only opens the verified local SHIN 0.4.0 ARM64 file
+NoDisplay=true
+Icon=applications-games
+Exec=/opt/l420-graphics/shin-file %f
+TryExec=/opt/l420-graphics/shin-file
+Terminal=false
+StartupNotify=false
+MimeType=application/x-l420-shin-040-arm64;

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Only an unsuccessful start/exit falls back on the next service restart.
+if [[ $SERVICE_RESULT != success ]];then
+    touch /run/l420-nm-fallback
+    echo "L420: NM failure ($SERVICE_RESULT), next attempt uses Ubuntu NM"
+fi

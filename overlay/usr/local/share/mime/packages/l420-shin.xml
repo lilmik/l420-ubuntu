@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-l420-shin-040-arm64">
+    <comment>SHIN 0.4.0 for L420</comment>
+    <comment xml:lang="zh_CN">SHIN 0.4.0（L420）</comment>
+    <sub-class-of type="application/vnd.appimage"/>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="SHIN_Linux_0.4.0-aarch64.AppImage" weight="100" case-sensitive="true"/>
+  </mime-type>
+</mime-info>

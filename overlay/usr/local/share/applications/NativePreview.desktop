@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=华为擎云助手（隔离预览）
+Comment=KOS 1.0.6.180 界面预览，断网运行，不调用更新服务
+Icon=computer
+Exec=/usr/local/bin/l420-assistant
+Categories=Utility;
+Terminal=false

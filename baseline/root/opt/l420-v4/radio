@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+case " $(cat /proc/cmdline) " in *" l420.v4=off "*|*" l420.nm=ubuntu "*) exec /usr/local/lib/l420/radio;; esac
+test -f /opt/l420-v4/enabled || exec /usr/local/lib/l420/radio
+test "$(uname -r)" = 5.4.96-40-kr9a0
+grep -q '#43-KYLINOS' /proc/version
+grep -q L420 /sys/class/dmi/id/product_name
+for n in {1..25}; do
+    [[ -e /sys/hisys/boot/plat && -e /sys/hisys/boot/wifi ]] && break
+    sleep 0.2
+done
+if [[ -e /sys/hisys/boot/plat && -e /sys/hisys/boot/wifi ]] && [[ $(cat /sys/hisys/boot/plat) != running && $(cat /sys/hisys/boot/wifi) != running ]]; then
+    echo "Calling original Kylin 1103start.sh"
+    /opt/l420-v4/net/1103start.sh || echo 'OEM init reported a failure'
+fi
+# The existing guard only initializes missing stages and records both states.
+exec /usr/local/lib/l420/radio

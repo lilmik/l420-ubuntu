@@ -1,0 +1,53 @@
+#!/bin/bash
+# Explicit local MP4 entry point. Only this player sees the KOS OMX libraries.
+set -euo pipefail
+ulimit -c 0
+umask 077
+check=0
+if [[ ${1-} == --check ]];then check=1;shift;fi
+if (( $# == 0 ));then
+    file=$(zenity --file-selection --title='L420 选择本地 MP4 视频' --file-filter='MP4 | *.mp4 *.MP4') || exit 0
+else file=$1;fi
+file=$(realpath -e -- "$file")
+[[ -f "$file" && -r "$file" ]] || exit 2
+d=$(dirname "$(realpath "$0")")
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/l420-native"
+mkdir -p "$dir"
+log=$(mktemp "$dir/omx.XXXXXX")
+fallback(){
+  echo '未识别可用的 L420 MP4 播放路径。' >&2
+  (( check )) && exit 10
+  exit 1
+}
+[[ ${file,,} == *.mp4 && -w /dev/dri/renderD128 && -w /dev/vcodec_vdec && -r /dev/vcodec_vdec && $(uname -r) == 5.4.96-40-kr9a0 ]] || fallback
+box=(bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv
+     --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/bin /bin --dev /dev --proc /proc --tmpfs /tmp --dir /run --dir /home/player
+     --dev-bind /dev/dri/renderD128 /dev/dri/renderD128 --dev-bind /dev/vcodec_vdec /dev/vcodec_vdec --ro-bind "$d/lib" /stack/lib
+     --ro-bind "$d/drain.so" /stack/drain.so --ro-bind "$file" /clip.mp4
+     --setenv HOME /home/player --setenv LANG C.UTF-8 --setenv PATH /usr/bin
+     --setenv LD_LIBRARY_PATH /stack/lib --setenv XDG_RUNTIME_DIR /run/player --dir /run/player)
+if ! stream=$(timeout -k 1 8 "${box[@]}" --ro-bind "$d/ffprobe" /probe /probe -v quiet -select_streams v:0 -show_entries stream=codec_name,has_b_frames,width,height,pix_fmt -of csv=p=0 /clip.mp4 2>>"$log" |grep -E '^(h264|hevc),[0-9]+,[0-9]+,[0-9]+,[a-z0-9]+$');then fallback;fi
+IFS=, read -r codec width height rest <<<"$stream"
+dec="$codec"
+if [[ "$rest" = 0,yuv420p ]] && (( width<=1920 && height<=1080 && width>=128 && height>=128 ));then
+  dec="${codec}_omx_dec"
+fi
+echo "KOS $dec ${width}x${height}" >&2
+box+=(--setenv LD_PRELOAD /stack/drain.so)
+if (( check ));then
+    "${box[@]}" --ro-bind "$d/ffmpeg" /decode /decode -nostdin -hide_banner -c:v "$dec" -i /clip.mp4 -an -vsync 0 -pix_fmt nv12 -f framemd5 - 2>>"$log" |grep -E "^(0,|#)"
+    exit 0
+fi
+[[ -S "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}" ]] || fallback
+box+=(--ro-bind "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}" /run/player/wayland-0 --setenv WAYLAND_DISPLAY wayland-0 --setenv SDL_VIDEODRIVER wayland --setenv SDL_RENDER_DRIVER software)
+if [[ -S "$XDG_RUNTIME_DIR/pulse/native" ]];then
+    box+=(--ro-bind "$XDG_RUNTIME_DIR/pulse/native" /run/player/pulse/native --setenv SDL_AUDIODRIVER pulseaudio --setenv PULSE_SERVER unix:/run/player/pulse/native)
+fi
+run_player(){
+    echo "decode=$1 ${width}x${height}" >>"$log"
+    "${box[@]}" --ro-bind "$d/ffplay" /player /player -hide_banner -loglevel warning -nostats -autoexit -x 960 -y 540 -vcodec "$1" /clip.mp4 2>&1 | tail -c 98304 >>"$log"
+}
+if ! run_player "$dec";then
+    [[ "$codec" != "$dec" ]] || fallback
+    run_player "$codec" || fallback
+fi

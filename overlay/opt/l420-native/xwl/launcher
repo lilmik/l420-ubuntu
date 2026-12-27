@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+d=$(dirname "$(readlink -f "$0")"); if [[ "$0" = /usr/bin/Xwayland ]];then d=${L420_XWL_DIR:?};fi
+stock(){ if [[ "$0" = /usr/bin/Xwayland ]];then exec "$d/stock" "$@";else exec /usr/bin/Xwayland "$@";fi; }
+if [[ " $* " != *" -rootless "* || -e "$d/off" || -e /opt/l420-mali/disabled || ! -w /dev/mali0 || ! -w /dev/dri/renderD128 || $(uname -r) != 5.4.96-40-kr9a0 ]] || grep -qw 'l420.mali=off' /proc/cmdline;then stock "$@";fi
+if ! (cd "$d" && sha256sum --quiet -c server.sha);then stock "$@";fi
+if ! env LD_LIBRARY_PATH="$d/lib:/opt/l420-mali/lib" LD_PRELOAD=/opt/l420-mali/lib/libl420-gbm.so LD_BIND_NOW=1 "$d/Xwayland" -version >/dev/null 2>&1;then stock "$@";fi
+export LD_LIBRARY_PATH="$d/lib:/opt/l420-mali/lib" LD_PRELOAD=/opt/l420-mali/lib/libl420-gbm.so L420_XWL_TEST=1
+exec "$d/Xwayland" "$@" -glamor es

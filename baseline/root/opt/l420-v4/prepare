@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+case " $(cat /proc/cmdline) " in *" l420.v4=off "*|*" l420.audio=ubuntu "*|*" l420.devices=off "*) exit 0;; esac
+test -f /opt/l420-v4/enabled || exit 0
+test "$(uname -r)" = 5.4.96-40-kr9a0
+grep -q L420 /sys/class/dmi/id/product_name
+grep -aq KVKA0 /run/l420-pa/DMI
+if test -r /sys/firmware/dmi/tables/smbios_entry_point; then
+    cat /sys/firmware/dmi/tables/smbios_entry_point >/run/l420-pa/smbios_entry_point
+    chgrp audio /run/l420-pa/smbios_entry_point
+    chmod 0440 /run/l420-pa/smbios_entry_point
+fi
+install -d -m 0755 /run/l420-v4
+touch /run/l420-v4/pa-1000
+echo 'KLVV selected: Kylin PulseAudio, Histen, 3A and SmartPA'

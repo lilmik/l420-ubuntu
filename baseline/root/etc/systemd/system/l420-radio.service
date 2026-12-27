@@ -1,0 +1,11 @@
+[Unit]
+Description=L420 Hi1105 platform and Wi-Fi
+ConditionKernelCommandLine=!l420.devices=off
+After=local-fs.target systemd-udev-trigger.service
+Before=NetworkManager.service wpa_supplicant.service l420-bt.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/l420/radio
+TimeoutStartSec=30
+RemainAfterExit=yes

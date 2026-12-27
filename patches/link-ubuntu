@@ -1,0 +1,16 @@
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+q=$PWD
+cd ../../update-policy/point1/xwl-lab
+source ./env
+cd "$q/build"
+ninja -t commands hw/xwayland/Xwayland|tail -1 > link.args
+python3 - <<'PY'
+import shlex,subprocess
+cmd=shlex.split(open('link.args').read())
+assert cmd[0] in ['cc','gcc']
+subprocess.run(cmd+['-Wl,--allow-shlib-undefined'],check=True)
+PY
+cp hw/xwayland/Xwayland "$q/stage/xwl/Xwayland"
+strip "$q/stage/xwl/Xwayland"

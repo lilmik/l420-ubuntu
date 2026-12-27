@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=L420 海思视频播放器
+Comment=打开本地 H.264 或 HEVC MP4，按视频格式选择解码器
+Icon=video-x-generic
+Exec=/usr/local/bin/l420-play %f
+Categories=AudioVideo;Video;Player;
+Terminal=false

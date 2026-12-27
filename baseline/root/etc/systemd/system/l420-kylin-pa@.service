@@ -1,0 +1,29 @@
+[Unit]
+Description=L420 Kylin PulseAudio, SmartPA, Histen and 3A
+ConditionPathExists=/run/l420-v4/pa-1000
+Requires=l420-pa-setup.service
+After=l420-pa-setup.service user-runtime-dir@1000.service dbus.service
+PartOf=user@1000.service
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=1000
+SupplementaryGroups=audio
+Environment=LC_ALL=C
+ExecStart=/opt/l420-v4/sound
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/%i/.config/pulse /run/user/1000
+BindReadOnlyPaths=/run/l420-pa/DMI:/sys/firmware/dmi/tables/DMI
+BindReadOnlyPaths=-/run/l420-pa/smbios_entry_point:/sys/firmware/dmi/tables/smbios_entry_point
+BindReadOnlyPaths=/opt/l420-v4/pa/etc/pulse:/etc/pulse
+BindReadOnlyPaths=/opt/l420-v4/pa/share/hw-audio:/usr/share/hw-audio
+UMask=0077
+LimitCORE=0
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=8

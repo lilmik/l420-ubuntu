@@ -1,0 +1,13 @@
+#!/bin/bash
+# hwfp_init uses Type=simple. Wait for the Huawei D-Bus name before the one-time UKUI enumeration.
+set -eu
+for i in {1..40}; do
+  if [[ $(/usr/bin/busctl --timeout=1s --system call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s com.huawei.Fingerprint) == "b true" ]]; then
+    /usr/bin/sleep 1
+    echo 'Huawei fingerprint bus name ready'
+    exit 0
+  fi
+  /usr/bin/sleep 0.25
+done
+echo 'Huawei fingerprint bus not yet available, preserving original start' >&2
+exit 0

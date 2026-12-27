@@ -1,0 +1,37 @@
+#!/bin/bash
+set -u
+export LC_ALL=C.UTF-8
+echo 'L420 | GNOME, Xwayland, and hardware'
+echo "Kernel $(uname -r)"
+for p in $(pgrep -u "$(id -u)" -x 'Xwayland|gnome-shell');do
+  readlink "/proc/$p/exe";awk '/libmali.so|\/dev\/mali0|swrast_dri|libl420-gbm|libmutter-18/{print $6}' "/proc/$p/maps"|sort -u
+done
+command -v powerprofilesctl >/dev/null && powerprofilesctl get
+for p in /sys/devices/system/cpu/cpufreq/policy*; do
+  echo "${p##*/} $(cat "$p/scaling_governor") $(cat "$p/scaling_cur_freq") kHz"
+done
+for unit in l420-kos-cpu l420-gdxfp teecd hwfp_init bluetooth l420-bt NetworkManager l420-radio "l420-kylin-pa@$(id -un)";do
+  echo "$unit $(systemctl is-active "$unit")"
+done
+echo "video decoder ACL";getfacl -cp /dev/vcodec_vdec
+nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null|grep -E ':wifi:|:ethernet:'
+rfkill list |grep -A2 Bluetooth
+timeout 4 biometric-auth-client get-device-list
+grep -iE 'name=.*(touchpad|keyboard|mouse)' /proc/bus/input/devices |head -12
+python3 -I - <<'PY'
+import fcntl,glob,os,struct
+for dev in glob.glob('/dev/video*'):
+    fd=None
+    try:
+        fd=os.open(dev,os.O_RDONLY|os.O_NONBLOCK)
+        buf=bytearray(104)
+        fcntl.ioctl(fd,0x80685600,buf)
+        print(dev,buf[:16].split(b'\0')[0].decode(),buf[16:48].split(b'\0')[0].decode(),'capabilities',hex(struct.unpack_from('I',buf,88)[0]))
+    except OSError as e:print(dev,e)
+    finally:
+        if fd is not None:os.close(fd)
+PY
+l=/opt/l420-v4/pa
+LD_LIBRARY_PATH=$l/lib "$l/bin/pactl" info |grep -iE 'default (source|sink)'
+LD_LIBRARY_PATH=$l/lib "$l/bin/pactl" list short sources|cut -f2,3,5
+LD_LIBRARY_PATH=$l/lib "$l/bin/pactl" list short sinks|cut -f2,3,5

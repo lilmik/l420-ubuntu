@@ -1,0 +1,212 @@
+# L420 KLVV, Ubuntu 26.04, Kylin 5.4.96-40-kr9a0. Preserve tested versions.
+
+# boot
+Package: dracut dracut-core dracut-install
+Pin: version 110-11
+Pin-Priority: 999
+
+Package: flash-kernel
+Pin: version 3.110ubuntu2
+Pin-Priority: 999
+
+Package: fwupd libfwupd3
+Pin: version 2.1.1-1ubuntu3
+Pin-Priority: 999
+
+Package: initramfs-tools-bin initramfs-tools-core
+Pin: version 0.151ubuntu1
+Pin-Priority: 999
+
+Package: kmod libkmod2
+Pin: version 34.2-2ubuntu2
+Pin-Priority: 999
+
+Package: linux-base
+Pin: version 4.15ubuntu5
+Pin-Priority: 999
+
+Package: linux-firmware
+Pin: version 20260319.git217ca6e4.1ubuntu
+Pin-Priority: 999
+
+Package: linux-firmware-amd-graphics
+Pin: version 20260319.git217ca6e4-0ubuntu3
+Pin-Priority: 999
+
+Package: linux-firmware-amd-misc linux-firmware-broadcom-wireless linux-firmware-intel-misc linux-firmware-marvell-prestera linux-firmware-marvell-wireless linux-firmware-mediatek linux-firmware-mellanox-spectrum linux-firmware-netronome linux-firmware-nvidia-graphics linux-firmware-qlogic linux-firmware-qualcomm-graphics linux-firmware-qualcomm-wireless linux-firmware-realtek
+Pin: version 20260319.git217ca6e4-0ubuntu1
+Pin-Priority: 999
+
+Package: linux-firmware-intel-graphics linux-firmware-intel-wireless linux-firmware-misc linux-firmware-qualcomm-misc
+Pin: version 20260319.git217ca6e4-0ubuntu2
+Pin-Priority: 999
+
+Package: linux-generic-hwe-24.04 linux-generic-hwe-26.04 linux-headers-7.0.0-14 linux-headers-7.0.0-14-generic linux-headers-generic-hwe-26.04 linux-image-7.0.0-14-generic linux-image-generic-hwe-26.04 linux-modules-7.0.0-14-generic linux-tools-7.0.0-14 linux-tools-7.0.0-14-generic linux-tools-common
+Pin: version 7.0.0-14.14
+Pin-Priority: 999
+
+Package: linux-main-modules-zfs-7.0.0-14-generic
+Pin: version 7.0.0-14.14+3
+Pin-Priority: 999
+
+Package: systemd-hwe-hwdb
+Pin: version 259.5.3ubuntu
+Pin-Priority: 999
+
+Package: ubuntu-drivers-common
+Pin: version 1:0.10.9
+Pin-Priority: 999
+
+Package: ubuntu-kernel-accessories
+Pin: version 1.570
+Pin-Priority: 999
+
+Package: dracut dracut-core dracut-install flash-kernel fwupd initramfs-tools-bin initramfs-tools-core kmod libfwupd3 libkmod2 linux-base linux-firmware linux-firmware-amd-graphics linux-firmware-amd-misc linux-firmware-broadcom-wireless linux-firmware-intel-graphics linux-firmware-intel-misc linux-firmware-intel-wireless linux-firmware-marvell-prestera linux-firmware-marvell-wireless linux-firmware-mediatek linux-firmware-mellanox-spectrum linux-firmware-misc linux-firmware-netronome linux-firmware-nvidia-graphics linux-firmware-qlogic linux-firmware-qualcomm-graphics linux-firmware-qualcomm-misc linux-firmware-qualcomm-wireless linux-firmware-realtek linux-generic-hwe-24.04 linux-generic-hwe-26.04 linux-headers-7.0.0-14 linux-headers-7.0.0-14-generic linux-headers-generic-hwe-26.04 linux-image-7.0.0-14-generic linux-image-generic-hwe-26.04 linux-main-modules-zfs-7.0.0-14-generic linux-modules-7.0.0-14-generic linux-tools-7.0.0-14 linux-tools-7.0.0-14-generic linux-tools-common systemd-hwe-hwdb ubuntu-drivers-common ubuntu-kernel-accessories
+Pin: version *
+Pin-Priority: -1
+
+# network
+Package: gir1.2-nm-1.0 libnm0 network-manager network-manager-config-connectivity-ubuntu network-manager-l10n
+Pin: version 1.54.3-2ubuntu3
+Pin-Priority: 999
+
+Package: iw
+Pin: version 6.17-1
+Pin-Priority: 999
+
+Package: libnetplan1 netplan-generator netplan.io python3-netplan
+Pin: version 1.2-1ubuntu5
+Pin-Priority: 999
+
+Package: wpasupplicant
+Pin: version 2:2.11-0ubuntu5
+Pin-Priority: 999
+
+Package: gir1.2-nm-1.0 iw libnetplan1 libnm0 netplan-generator netplan.io network-manager network-manager-config-connectivity-ubuntu network-manager-l10n python3-netplan wpasupplicant
+Pin: version *
+Pin-Priority: -1
+
+# display
+Package: gdm3 gir1.2-gdm-1.0 libgdm1
+Pin: version 50.0-0ubuntu1
+Pin-Priority: 999
+
+Package: gir1.2-mutter-18 libmutter-18-0 mutter-common mutter-common-bin
+Pin: version 50.1-0ubuntu2
+Pin-Priority: 999
+
+Package: gnome-session-bin gnome-session-common ubuntu-session
+Pin: version 50.0-0ubuntu3
+Pin-Priority: 999
+
+Package: gnome-shell gnome-shell-common
+Pin: version 50.1-0ubuntu1
+Pin-Priority: 999
+
+Package: gnome-shell-ubuntu-extensions
+Pin: version 50.26.04.7ubuntu
+Pin-Priority: 999
+
+Package: libdrm-amdgpu1 libdrm-common libdrm2
+Pin: version 2.4.131-1
+Pin-Priority: 999
+
+Package: libegl-mesa0 libgbm1 libgl1-mesa-dri libglx-mesa0 mesa-libgallium mesa-vulkan-drivers
+Pin: version 26.0.3-1ubuntu1
+Pin-Priority: 999
+
+Package: libegl1 libgl1 libgles2 libglvnd0 libglx0
+Pin: version 1.7.0-3
+Pin-Priority: 999
+
+Package: libwayland-client0 libwayland-cursor0 libwayland-egl1 libwayland-server0
+Pin: version 1.24.0-2
+Pin-Priority: 999
+
+Package: gdm3 gir1.2-gdm-1.0 gir1.2-mutter-18 gnome-session-bin gnome-session-common gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions libdrm-amdgpu1 libdrm-common libdrm2 libegl-mesa0 libegl1 libgbm1 libgdm1 libgl1 libgl1-mesa-dri libgles2 libglvnd0 libglx-mesa0 libglx0 libmutter-18-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libwayland-server0 mesa-libgallium mesa-vulkan-drivers mutter-common mutter-common-bin ubuntu-session
+Pin: version *
+Pin-Priority: -1
+
+# sound
+Package: alsa-base
+Pin: version 1.0.25+dfsg-0ubuntu9
+Pin-Priority: 999
+
+Package: alsa-topology-conf
+Pin: version 1.2.5.1-3build1
+Pin-Priority: 999
+
+Package: alsa-ucm-conf libasound2-data libasound2t64 libatopology2t64
+Pin: version 1.2.15.3-1ubuntu1
+Pin-Priority: 999
+
+Package: alsa-utils
+Pin: version 1.2.15.2-1ubuntu1
+Pin-Priority: 999
+
+Package: gstreamer1.0-pipewire libpipewire-0.3-0t64 libpipewire-0.3-common libpipewire-0.3-modules libspa-0.2-bluetooth libspa-0.2-modules pipewire pipewire-alsa pipewire-audio pipewire-bin pipewire-pulse
+Pin: version 1.6.2-1ubuntu1
+Pin-Priority: 999
+
+Package: libpulse-mainloop-glib0 libpulse0
+Pin: version 1:17.0+dfsg1-2ubuntu4
+Pin-Priority: 999
+
+Package: libwireplumber-0.5-0 wireplumber
+Pin: version 0.5.13-1ubuntu1
+Pin-Priority: 999
+
+Package: alsa-base alsa-topology-conf alsa-ucm-conf alsa-utils gstreamer1.0-pipewire libasound2-data libasound2t64 libatopology2t64 libpipewire-0.3-0t64 libpipewire-0.3-common libpipewire-0.3-modules libpulse-mainloop-glib0 libpulse0 libspa-0.2-bluetooth libspa-0.2-modules libwireplumber-0.5-0 pipewire pipewire-alsa pipewire-audio pipewire-bin pipewire-pulse wireplumber
+Pin: version *
+Pin-Priority: -1
+
+# devices
+Package: bluez bluez-cups bluez-obexd libbluetooth3
+Pin: version 5.85-4
+Pin-Priority: 999
+
+Package: fprintd libpam-fprintd
+Pin: version 1.94.5-4
+Pin-Priority: 999
+
+Package: gir1.2-gnomebluetooth-3.0 gnome-bluetooth-3-common gnome-bluetooth-sendto libgnome-bluetooth-3.0-13 libgnome-bluetooth-ui-3.0-13
+Pin: version 47.1-5
+Pin-Priority: 999
+
+Package: iio-sensor-proxy
+Pin: version 3.8-1
+Pin-Priority: 999
+
+Package: libevdev2
+Pin: version 1.13.6+dfsg-1
+Pin-Priority: 999
+
+Package: libfprint-2-2 libfprint-2-tod1
+Pin: version 1:1.95.1+tod1-0ubuntu1
+Pin-Priority: 999
+
+Package: libinput-bin libinput10
+Pin: version 1.31.1-1
+Pin-Priority: 999
+
+Package: libv4l-0t64 libv4lconvert0t64
+Pin: version 1.32.0-2ubuntu1
+Pin-Priority: 999
+
+Package: libwacom-common libwacom9
+Pin: version 2.18.0-1
+Pin-Priority: 999
+
+Package: bluez bluez-cups bluez-obexd fprintd gir1.2-gnomebluetooth-3.0 gnome-bluetooth-3-common gnome-bluetooth-sendto iio-sensor-proxy libbluetooth3 libevdev2 libfprint-2-2 libfprint-2-tod1 libgnome-bluetooth-3.0-13 libgnome-bluetooth-ui-3.0-13 libinput-bin libinput10 libpam-fprintd libv4l-0t64 libv4lconvert0t64 libwacom-common libwacom9
+Pin: version *
+Pin-Priority: -1
+
+# New Ubuntu kernel ABIs and boot loaders do not have an installed version.
+Package: linux-image-* linux-headers-* linux-modules-* linux-main-modules-* linux-generic* linux-hwe-* linux-tools-[0-9]* linux-tools-generic* linux-virtual* linux-lowlatency* linux-oem-* linux-firmware* grub-efi-arm64* grub-common grub2-common shim-signed shim-unsigned initramfs-tools dracut flash-kernel
+Pin: release o=Ubuntu*
+Pin-Priority: -1
+
+# Kylin components installed outside dpkg
+Package: biometric-auth biometric-driver-gdxfp libpam-biometric pulseaudio pulseaudio-module-* hw-k-syfingerprint hw-audio linux-signed-* linux-restricted-modules-* linux-unsigned-*
+Pin: version *
+Pin-Priority: -1

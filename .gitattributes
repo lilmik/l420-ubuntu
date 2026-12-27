@@ -1,0 +1,3 @@
+# Keep exact patch context and the byte-for-byte baseline launcher.
+*.patch -whitespace
+baseline/root/opt/l420-mali/launch -whitespace

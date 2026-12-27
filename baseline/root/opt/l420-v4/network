@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+D=/opt/l420-v4/net
+native(){ echo 'L420: native Ubuntu NetworkManager'; exec /usr/sbin/NetworkManager --no-daemon; }
+case " $(cat /proc/cmdline) " in *" l420.v4=off "*|*" l420.nm=ubuntu "*|*" l420.devices=off "*) native;; esac
+test -f /opt/l420-v4/enabled && grep -q L420 /sys/class/dmi/id/product_name || native
+test ! -f /run/l420-nm-fallback || native
+if ! env LD_LIBRARY_PATH="$D/lib:/usr/lib/aarch64-linux-gnu/NetworkManager/1.22.10" "$D/NetworkManager" --version;then native;fi
+echo "L420: Kylin 1.22.10, Hi1105 wlan0, original Wi-Fi plugin"
+export LD_LIBRARY_PATH="$D/lib:/usr/lib/aarch64-linux-gnu/NetworkManager/1.22.10"
+exec "$D/NetworkManager" --no-daemon --config="$D/NetworkManager.conf" --config-dir="$D/conf.d" --system-config-dir="$D/defaults"

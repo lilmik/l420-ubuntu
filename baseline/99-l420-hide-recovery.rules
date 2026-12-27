@@ -1,0 +1,6 @@
+# L420 KLVV: hide only the factory UFS LUN 2 recovery volume in UDisks.
+# Does not change the partition, its filesystem or its read-only status.
+SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", \
+  ENV{ID_PATH}=="platform-f8300000.ufs-scsi-0:0:0:2", \
+  ENV{ID_PART_ENTRY_NUMBER}=="24", ENV{ID_PART_ENTRY_NAME}=="recovery", \
+  ENV{ID_FS_TYPE}=="vfat", ENV{UDISKS_IGNORE}="1", ENV{UDISKS_AUTO}="0"

@@ -1,0 +1,2 @@
+# Huawei L420, KOS hw-k-video 1.1.0. Revoke access when the local seat changes.
+ACTION=="add|change", SUBSYSTEM=="vdec_class", KERNEL=="vcodec_vdec", ATTR{[dmi/id]product_name}=="L420 KLVV-W5821", TAG+="uaccess"

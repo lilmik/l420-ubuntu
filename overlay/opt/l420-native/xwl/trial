@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "/opt/l420-native/xwl"
+p="$HOME/.config/systemd/user/org.gnome.Shell@ubuntu.service.d"
+f="$p/94-l420-trial.conf"
+keep="$p/95-l420-xwayland.conf"
+flag="$HOME/.config/l420-xwl-next"
+
+check_machine() {
+    [[ "$UID" == 1000 && ${XDG_RUNTIME_DIR-} == /run/user/1000 && ! -e off &&
+       $(cat /sys/class/dmi/id/product_name) == 'L420 KLVV-W5821' &&
+       $(uname -r) == 5.4.96-40-kr9a0 && -x shell && -x launcher && -x Xwayland ]]
+    sha256sum -c --quiet pilot.sha
+    mkdir -p "$p"
+}
+reload_user() {
+    if [[ -S "${XDG_RUNTIME_DIR-}/systemd/private" ]];then
+        systemctl --user daemon-reload
+    fi
+}
+guard() {
+    if [[ -L "$1" ]] || { [[ -e "$1" ]] && ! cmp -s "$1" "$2"; }; then
+        echo "配置与模板不同，已保留文件 $1" >&2
+        exit 1
+    fi
+}
+case ${1:-status} in
+enable)
+    check_machine
+    guard "$keep" persist.conf
+    if [[ -e "$f" || -e "$flag" ]];then echo '请先取消单次试用。' >&2;exit 1;fi
+    cp --update=none persist.conf "$keep"
+    cmp -s persist.conf "$keep"
+    reload_user
+    echo '已设为当前用户的默认 Xwayland，下次登录生效。'
+    ;;
+start)
+    check_machine
+    [[ ! -e "$keep" ]] || { echo '已启用持续配置。';exit 1; }
+    [[ ! -e "$f" && ! -L "$f" && ! -e "$flag" && ! -L "$flag" ]] || { echo '文件已存在，请先查看状态';exit 1; }
+    cp --update=none trial.conf "$f"
+    cmp -s trial.conf "$f"
+    (set -C;echo 1 >"$flag")
+    reload_user
+    echo '仅下一次登录试用，当前会话保持不变。'
+    ;;
+disable|cancel)
+    guard "$keep" persist.conf
+    guard "$f" trial.conf
+    rm -f -- "$keep" "$f" "$flag"
+    reload_user
+    echo '下次登录恢复系统 Xwayland，保留原有 Mali 桌面配置。'
+    ;;
+status)
+    if cmp -s "$keep" persist.conf;then
+        echo '已启用当前用户默认 Mali Xwayland'
+        if [[ -e off || -e /opt/l420-mali/disabled ]] || ! sha256sum --status -c pilot.sha;then echo '图形环境变更或已停用，下次登录将回退。';fi
+    elif [[ -f "$flag" ]];then echo '下一次登录待测试'
+    else echo '未设置默认加速或单次试用';fi
+    for i in $(pgrep -u "$UID" -x Xwayland || :); do readlink "/proc/$i/exe" || :;done
+    ;;
+*) echo 'usage: l420-xwayland status|enable|disable|start|cancel';exit 2;;
+esac

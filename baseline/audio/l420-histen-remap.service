@@ -1,0 +1,25 @@
+[Unit]
+Description=L420 Histen default audio route
+ConditionUser=1000
+ConditionPathExists=/run/l420-v4/pa-%U
+ConditionPathExists=/opt/l420-v4/enabled
+ConditionPathExists=/opt/l420-v4/pa/modules/module-remap-sink.so
+ConditionKernelCommandLine=!l420.v4=off
+ConditionKernelCommandLine=!l420.audio=ubuntu
+ConditionKernelCommandLine=!l420.devices=off
+After=dbus.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -u /usr/local/libexec/l420-histen-remap.py
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=4s
+NoNewPrivileges=yes
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=l420-histen-remap
+
+[Install]
+WantedBy=default.target

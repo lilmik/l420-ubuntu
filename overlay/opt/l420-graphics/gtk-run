@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+case ${1:-} in
+  gnome-text-editor|gnome-control-center|nautilus|ptyxis|gnome-calculator|gnome-clocks|loupe|baobab|gnome-font-viewer) ;;
+  *) echo '请使用已验证的 GTK4 应用。' >&2; exit 2;;
+esac
+exe=/usr/bin/$1
+shift
+if [[ $EUID -ne 0 && -z ${LD_LIBRARY_PATH:-} && -z ${LD_PRELOAD:-} &&
+      -n ${WAYLAND_DISPLAY:-} && -r /dev/mali0 && -w /dev/mali0 &&
+      ! -e /opt/l420-mali/disabled && ! -e "$HOME/.config/l420-gtk-off" && ! -e "$here/disable-gtk" &&
+      -e "$here/gtk/libc_secshared.so" ]] &&
+   ! grep -qw 'l420.mali=off' /proc/cmdline &&
+   (cd "$here" && sha256sum --quiet -c gtk.sha); then
+    export L420_GTK_PATH="$here/gtk" LD_LIBRARY_PATH="$here/gtk"
+fi
+exec "$exe" "$@"

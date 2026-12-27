@@ -1,0 +1,39 @@
+#!/bin/sh
+# Two callers: the session .desktop (including initial setup), and Shell@wayland.
+set -eu
+session_mode=$2
+D=/opt/l420-mali
+log() {
+    /usr/bin/logger -t l420-mali -- "pid=$$ $*" 2>/dev/null || printf '%s\n' "$*" >&2
+}
+stock() {
+    log "stock launch: $1"
+    exec /usr/bin/gnome-shell --mode="$session_mode"
+}
+if [ "${XDG_SESSION_TYPE-}" != wayland ] && [ "${1-}" != wayland ]; then
+    stock "session=${XDG_SESSION_TYPE-unknown}"
+fi
+if [ -e "$D/disabled" ]; then stock disabled; fi
+case " $(cat /proc/cmdline) " in *" l420.mali=off "*) stock boot-override;; esac
+# This computer has /dev/mali0. Wait briefly for the udev seat ACL on first login.
+n=0
+while ! { [ -c /dev/mali0 ] && [ -r /dev/mali0 ] && [ -w /dev/mali0 ]; }; do
+    if [ "$n" -ge 12 ]; then
+        log "node check $(id) $(ls -ln /dev/mali0 /dev/dri/card0 2>&1)"
+        stock mali0-unavailable
+    fi
+    sleep 0.25
+    n=$((n+1))
+done
+for f in libmali.so.0 libEGL.so.1 libgbm.so.1 libGLESv2.so.2 libwayland-client.so.0 libffi.so.6 libc_secshared.so libl420-gbm.so; do
+    [ -r "$D/lib/$f" ] || stock "missing $f"
+done
+if ! version=$(LD_LIBRARY_PATH="$D/lib" LD_PRELOAD="$D/lib/libl420-gbm.so" LD_BIND_NOW=1 /usr/bin/gnome-shell --version 2>&1); then
+    log "loader check: $version"
+    stock loader-check-failed
+fi
+log "Wayland entry=${1-desktop} uid=$(id -u) $version, device accessible, selecting Mali R23 and GLES2, explicit KMS modifiers off"
+export MUTTER_DEBUG_USE_KMS_MODIFIERS=0
+export LD_LIBRARY_PATH="$D/lib" LD_PRELOAD="$D/lib/libl420-gbm.so" COGL_DRIVER=gles2 L420_MALI_ACTIVE=1
+exec /usr/bin/gnome-shell --mode="$session_mode"
+#                                                                                                    

@@ -1,0 +1,57 @@
+--- a/hw/xwayland/xwayland-glamor.c
++++ b/hw/xwayland/xwayland-glamor.c
+@@ -123,6 +123,9 @@
+ {
+     if (!xwl_glamor_has_wl_drm(xwl_screen) &&
+         xwl_screen->dmabuf_protocol_version < 4) {
++        if (xwl_screen->dmabuf && xwl_screen->dmabuf_protocol_version == 3 &&
++            getenv("L420_XWL_TEST") && !strcmp(getenv("L420_XWL_TEST"), "1"))
++            return TRUE;
+         LogMessageVerb(X_INFO, 3, "glamor: 'wl_drm' not supported and linux-dmabuf v4 not supported\n");
+         return FALSE;
+     }
+--- a/hw/xwayland/xwayland-glamor-gbm.c
++++ b/hw/xwayland/xwayland-glamor-gbm.c
+@@ -1667,6 +1667,34 @@
+     struct xwl_gbm_private *xwl_gbm = xwl_gbm_get(xwl_screen);
+     drmDevice *main_dev;
+ 
++    /* Only on the L420 test server: v3 has no main_device feedback. */
++    if (xwl_screen->dmabuf && xwl_screen->dmabuf_protocol_version == 3 &&
++        getenv("L420_XWL_TEST") && !strcmp(getenv("L420_XWL_TEST"), "1")) {
++        int fd = open("/dev/dri/renderD128", O_RDWR | O_CLOEXEC | O_NOFOLLOW);
++        if (fd < 0)
++            return FALSE;
++        drmVersionPtr v = drmGetVersion(fd);
++        Bool ok = v && v->name && !strcmp(v->name, "hisi") &&
++                  drmGetNodeTypeFromFd(fd) == DRM_NODE_RENDER;
++        if (v)
++            drmFreeVersion(v);
++        if (!ok || drmGetDevice2(fd, 0, &xwl_gbm->device)) {
++            ErrorF("[L420] no matching hisi-drm render node\n");
++            close(fd);
++            return FALSE;
++        }
++        xwl_gbm->device_name = strdup("/dev/dri/renderD128");
++        if (!xwl_gbm->device_name) {
++            drmFreeDevice(&xwl_gbm->device);
++            close(fd);
++            return FALSE;
++        }
++        xwl_gbm->drm_fd = fd;
++        xwl_gbm->fd_render_node = TRUE;
++        ErrorF("[L420] linux-dmabuf v3, using hisi-drm renderD128\n");
++        return TRUE;
++    }
++
+     while (!xwl_screen->default_feedback.feedback_done) {
+         if (wl_display_dispatch(xwl_screen->display) < 0) {
+             ErrorF("Failed to dispatch Wayland display\n");
+@@ -1761,6 +1789,7 @@
+         goto error;
+     }
+ 
++    ErrorF("[L420] GL renderer=%s, version=%s\n", renderer, glGetString(GL_VERSION));
+     if (!epoxy_has_gl_extension("GL_OES_EGL_image")) {
+         ErrorF("GL_OES_EGL_image not available\n");
+         goto error;

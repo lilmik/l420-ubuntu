@@ -1,0 +1,25 @@
+[Unit]
+Description=L420 Kylin Goodix fingerprint service
+ConditionKernelCommandLine=!l420.devices=off
+ConditionPathExists=/dev/fingerprint
+Requires=hwfp_init.service
+After=hwfp_init.service dbus.service
+
+[Service]
+Type=dbus
+BusName=org.ukui.Biometric
+Environment=LD_LIBRARY_PATH=/opt/l420-fp/lib
+ExecStart=/opt/l420-fp/bin/biometric-authenticationd
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/biometric-auth
+BindReadOnlyPaths=/opt/l420-fp/etc:/etc/biometric-auth
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+TimeoutStartSec=25
+TimeoutStopSec=8
+[Install]
+WantedBy=multi-user.target

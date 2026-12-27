@@ -1,0 +1,15 @@
+#!/bin/bash
+# The file association must never execute arbitrary similarly named files.
+set -eu
+expected="$HOME/Downloads/SHIN_Linux_0.4.0-aarch64.AppImage"
+digest=23ed2711c0c45449780f084c7fa0c053e0e665c77c28ad99ec403f3c235ee8a5
+fail() {
+    echo "$1" >&2
+    if [[ -x /usr/bin/zenity && -n ${DISPLAY-} ]];then
+        /usr/bin/zenity --warning --title='SHIN (Mali)' --text="$1" --timeout=12 || :
+    fi
+    exit 1
+}
+[[ $EUID != 0 && $# == 1 && $1 == "$expected" && ! -L "$expected" && -f "$expected" && -O "$expected" && -x "$expected" ]] || fail '此入口仅支持 Downloads 中已验证且可执行的 SHIN 0.4.0 ARM64 文件。'
+[[ $(/usr/bin/sha256sum -- "$expected" | cut -d' ' -f1) == "$digest" ]] || fail 'SHIN 文件版本已变化，请先核实来源和兼容性。'
+exec "/opt/l420-graphics/shin"

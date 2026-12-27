@@ -1,0 +1,8 @@
+#!/bin/sh
+# Private Kylin ICD and matching Wayland ABI. Only enable for this native app.
+set -eu
+export LD_LIBRARY_PATH=/opt/l420-mali/lib
+export VK_DRIVER_FILES=/usr/local/share/l420/mali_vulkan.json
+export NODEVICE_SELECT=1
+export WGPU_BACKEND=vulkan
+exec /usr/bin/photocraft "$@"

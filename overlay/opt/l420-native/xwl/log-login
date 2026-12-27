@@ -1,0 +1,26 @@
+#!/bin/bash
+set -u
+umask 077
+d="/opt/l420-native"
+log="$HOME/.local/state/l420-native"
+mkdir -p "$log"
+out="$log/xwayland-$(date +%Y%m%d-%H%M%S).log"
+exec >>"$out" 2>&1
+echo "L420 login ${1:-trial}"
+date -Is
+for i in {1..20};do
+  sleep 3
+  while IFS= read -r var;do
+    case "$var" in DISPLAY=*|XAUTHORITY=*|WAYLAND_DISPLAY=*)export "$var";;esac
+  done < <(systemctl --user show-environment)
+  if [[ -n ${DISPLAY-} && -r ${XAUTHORITY-} ]];then
+    timeout 7 "$d/xwl/x11" 2>&1 |grep -Ei 'L420|renderer|accelerated:|vendor|version string|error' |head -12
+    break
+  fi
+done
+for pid in $(pgrep -u "$UID" -x 'Xwayland|gnome-shell');do
+  readlink "/proc/$pid/exe"
+  awk '/libmali.so|\/dev\/mali0|swrast_dri|libl420-gbm|libmutter-18/{print $6}' "/proc/$pid/maps"|sort -u
+done
+journalctl --user -b -u org.gnome.Shell@ubuntu.service -o cat --no-pager |grep -Ei 'L420 Xwayland|\[L420\]|glamor|failed to start X'|tail -14
+date -Is

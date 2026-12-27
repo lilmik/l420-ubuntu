@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+if [[ ${1-} = --help || ${1-} = -h ]];then echo "l420-x11 [X11 程序及参数]，无参数时显示渲染器";exit 0;fi
+d="/opt/l420-native/xwl"
+if [[ -z ${DISPLAY:-} ]];then echo "需要已登录的图形会话" >&2;exit 1;fi
+if [[ $# == 0 ]];then set -- "$d/glxinfo" -B;fi
+# Run just one GLX program. Never relaunch a failed application or change its profile.
+fallback(){ echo "L420: $1，使用原图形环境" >&2;shift;exec -- "$@"; }
+id=$(id -u);if [[ $id != 1000 || ! -w /dev/mali0 || -e "$d/off" || -e /opt/l420-mali/disabled || -z ${DISPLAY:-} || ${XDG_RUNTIME_DIR:-} != /run/user/1000 ]];then fallback 未启用 "$@";fi
+sock=/run/user/1000/lx
+if [[ $(readlink "$sock" || :) != "$d/client-rules" ]];then ln -sT "$d/client-rules" "$sock" || fallback 配置路径被占用 "$@";fi
+v=/usr/local/share/l420/mali_vulkan.json
+e=(env -u MESA_LOADER_DRIVER_OVERRIDE -u LIBGL_ALWAYS_SOFTWARE -u GALLIUM_DRIVER "LD_LIBRARY_PATH=$d/glx:$d/zink:$d/lib:/opt/l420-mali/lib" "LIBGL_DRIVERS_PATH=$d/zink" "VK_ICD_FILENAMES=$v" "VK_DRIVER_FILES=$v")
+if ! info=$(timeout -k 1 6 "${e[@]}" "$d/glxinfo" -B 2>/dev/null) || [[ "$info" != *"zink (Mali-G78)"* || "$info" != *"Accelerated: yes"* ]];then fallback 当前显示未通过加速检查 "$@";fi
+exec "${e[@]}" "$@"

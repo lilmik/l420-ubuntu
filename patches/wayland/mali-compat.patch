@@ -1,0 +1,29 @@
+--- a/src/wayland-client.c
++++ b/src/wayland-client.c
+@@ -232,7 +232,25 @@
+ 		queue->name = strdup(name);
+ }
+ 
+-static void
++/* Additional entry points exported by L420 OEM Wayland clients. */
++WL_EXPORT int
++wl_proxy_get_refcount(struct wl_proxy *proxy)
++{
++        if (!proxy || proxy->refcount < 1)
++                wl_abort("Invalid proxy for refcount query\n");
++        return proxy->refcount;
++}
++
++WL_EXPORT struct wl_proxy *
++wl_proxy_ref(struct wl_proxy *proxy)
++{
++        if (!proxy || proxy->refcount < 1 || proxy->refcount == INT32_MAX)
++                wl_abort("Invalid proxy reference\n");
++        proxy->refcount++;
++        return proxy;
++}
++
++WL_EXPORT void
+ wl_proxy_unref(struct wl_proxy *proxy)
+ {
+ 	if (!(proxy->refcount > 0))

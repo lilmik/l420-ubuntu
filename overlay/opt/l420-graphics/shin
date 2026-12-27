@@ -1,0 +1,50 @@
+#!/bin/bash
+# Run as the interactive user. All driver overrides are per process.
+set -eu
+umask 077
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+app="$HOME/Downloads/SHIN_Linux_0.4.0-aarch64.AppImage"
+driver=/opt/l420-mali/lib
+mode=auto
+case ${1:-} in
+  --cpu|--gpu) mode=${1#--}; shift;;
+esac
+if [[ $EUID = 0 || ! -x $app ]]; then
+    echo "请在普通用户桌面运行，并检查文件 $app 是否存在且可执行。" >&2
+    exit 2
+fi
+args=(--windowed)
+if [[ ${1:-} == --fullscreen ]]; then args=(); shift; fi
+args+=("$@")
+logdir=${XDG_STATE_HOME:-"$HOME/.local/state"}/l420-graphics
+mkdir -p "$logdir"
+log=$(mktemp "$logdir/shin-$(date +%Y%m%d-%H%M%S).XXXXXX")
+echo "SHIN 记录 $log" >&2
+ulimit -c 0
+unset SDL_VIDEO_GL_DRIVER SDL_VIDEO_EGL_DRIVER SHIN_ALLOW_SOFTWARE_GPU
+check_gpu() {
+    [[ -n ${WAYLAND_DISPLAY:-} && -r /dev/mali0 && -w /dev/mali0 &&
+       ! -e /opt/l420-mali/disabled && -f $here/bin/sdl-es.so ]] &&
+    ! grep -qw 'l420.mali=off' /proc/cmdline &&
+    (cd "$here" && sha256sum -c --quiet shin.sha) &&
+    [[ $(sha256sum "$app" | cut -d' ' -f1) == 23ed2711c0c45449780f084c7fa0c053e0e665c77c28ad99ec403f3c235ee8a5 ]]
+}
+if [[ $mode != cpu ]] && check_gpu >>"$log" 2>&1; then
+    echo '[L420] Wayland + Mali GLES' | tee -a "$log" >&2
+    rc=0
+    env LD_LIBRARY_PATH="$driver" SDL_VIDEODRIVER=wayland SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR=0 \
+        SDL_VIDEO_GL_DRIVER="$here/bin/sdl-es.so" SDL_VIDEO_EGL_DRIVER="$here/bin/sdl-es.so" \
+        "$app" "${args[@]}" >>"$log" 2>&1 || rc=$?
+    # Never restart a running game, a cancelled session or a post-start failure.
+    if [[ $rc = 0 || $mode = gpu || $rc = 130 || $rc = 143 ]] || grep -Fq '[L420] first swap OK' "$log"; then
+        exit "$rc"
+    fi
+    echo "Mali 初始化退出 $rc，改用软件渲染。" | tee -a "$log" >&2
+elif [[ $mode = gpu ]]; then
+    echo "未通过 Mali 环境检查，已按 --gpu 要求停止。" | tee -a "$log" >&2
+    exit 1
+fi
+echo '[L420] Mesa 软件渲染，已启用 SHIN 自带兼容选项。' | tee -a "$log" >&2
+exec env -u LD_LIBRARY_PATH -u LD_PRELOAD -u VK_DRIVER_FILES -u VK_ICD_FILENAMES \
+    -u GALLIUM_DRIVER -u MESA_LOADER_DRIVER_OVERRIDE -u SDL_VIDEODRIVER \
+    LIBGL_ALWAYS_SOFTWARE=1 SHIN_ALLOW_SOFTWARE_GPU=1 "$app" "${args[@]}" >>"$log" 2>&1

@@ -1,0 +1,23 @@
+[Unit]
+Description=L420 KOS schedutil for three CPU clusters
+After=power-profiles-daemon.service
+ConditionKernelVersion=5.4.96-40-kr9a0
+ConditionPathExists=/sys/devices/system/cpu/cpufreq/policy7/scaling_governor
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+RuntimeDirectory=l420-kos-cpu
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/libexec/l420-kos-cpu start
+ExecStop=/usr/local/libexec/l420-kos-cpu stop
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/sys/devices/system/cpu/cpufreq
+CapabilityBoundingSet=
+TimeoutSec=12s
+
+[Install]
+WantedBy=multi-user.target
